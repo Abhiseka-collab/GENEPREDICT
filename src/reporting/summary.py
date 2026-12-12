@@ -1,12 +1,13 @@
-﻿"""Structured text summaries for GENEPREDICT inheritance outputs (v0.1.0-alpha).
+﻿"""Structured text summaries for GENEPREDICT inheritance and variant QC outputs (v0.1.0-alpha).
 
 Non-clinical research and educational prototype module.
-Formats deterministic Mendelian calculation outputs with explicit assumptions,
-limitations, and non-clinical disclaimers.
+Formats deterministic Mendelian calculation and variant QC outputs with explicit
+assumptions, limitations, and non-clinical disclaimers.
 """
 
 from __future__ import annotations
 
+from bioinformatics import VariantQcResult
 from inheritance import (
     AutosomalDominantSummary,
     AutosomalRecessiveSummary,
@@ -120,4 +121,38 @@ def format_x_linked_report(
         "X-inactivation skewing, mosaicism, penetrance, or clinical diagnosis.",
         PROTOTYPE_DISCLAIMER,
     ]
+    return "\n".join(lines)
+
+
+def format_variant_qc_report(
+    qc_result: VariantQcResult,
+    model_version: str = "0.1.0-alpha",
+) -> str:
+    """Format a synthetic variant QC result into readable plain text."""
+    var = qc_result.variant
+    status_label = "PASS" if qc_result.passed else "FAIL"
+    qual_text = str(var.qual) if var.qual is not None else "N/A"
+    dp_text = str(var.dp) if var.dp is not None else "N/A"
+
+    lines = [
+        "=== GENEPREDICT Variant QC Summary ===",
+        f"Model Version: {model_version}",
+        f"Variant: {var}",
+        f"Variant Type (SNV): {var.is_snv}",
+        f"QUAL: {qual_text} | DP: {dp_text}",
+        f"Prototype QC Status: {status_label}",
+    ]
+
+    if qc_result.issues:
+        lines.append("QC Flags:")
+        for issue in qc_result.issues:
+            lines.append(f"  - {issue}")
+    else:
+        lines.append("QC Flags: None")
+
+    lines.extend([
+        "Assumptions: Uses simplified prototype QC thresholds on synthetic/educational "
+        "variant records; does not represent clinical variant classification.",
+        PROTOTYPE_DISCLAIMER,
+    ])
     return "\n".join(lines)
