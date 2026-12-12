@@ -1,0 +1,180 @@
+﻿"""Synthetic variant data structures, VCF line parsing, and QC checks for GENEPREDICT (v0.1.0-alpha).
+
+Non-clinical research and educational prototype module.
+Models simplified genomic variant records, parses synthetic VCF-like lines,
+and performs structural/QC validation on synthetic variant data.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+VALID_DNA_BASES = set("ACGTN")
+
+
+@dataclass(frozen=True)
+class VariantRecord:
+    """Represents a simplified genomic variant entry for synthetic/educational testing.
+
+    Assumptions:
+        - Uses 1-based genomic coordinates (standard VCF convention).
+        - Stores optional gene symbol, reference assembly, read depth (dp),
+          and variant quality score (qual) for prototype QC checks.
+        - Does not establish clinical pathogenicity or diagnostic status.
+    """
+
+    chromosome: str
+    position: int
+    ref: str
+    alt: str
+    gene: str = ""
+    assembly: str = "GRCh38"
+    qual: float | None = None
+    dp: int | None = None
+
+    def __post_init__(self) -> None:
+        chrom_clean = self.chromosome.strip()
+        ref_clean = self.ref.strip().upper()
+        alt_clean = self.alt.strip().upper()
+
+        if not chrom_clean:
+            raise ValueError("Chromosome cannot be empty.")
+        if self.position < 1:
+            raise ValueError("Genomic position must be a positive integer (>= 1).")
+        if not ref_clean or not set(ref_clean).issubset(VALID_DNA_BASES):
+            raise ValueError("REF allele must contain only valid DNA bases (A, C, G, T, N).")
+        if not alt_clean or not set(alt_clean).issubset(VALID_DNA_BASES):
+            raise ValueError("ALT allele must contain only valid DNA bases (A, C, G, T, N).")
+
+        object.__setattr__(self, "chromosome", chrom_clean)
+        object.__setattr__(self, "ref", ref_clean)
+        object.__setattr__(self, "alt", alt_clean)
+        object.__setattr__(self, "gene", self.gene.strip().upper())
+        object.__setattr__(self, "assembly", self.assembly.strip())
+
+    @property
+    def is_snv(self) -> bool:
+        """Return True if both REF and ALT are single nucleotide bases (excluding N)."""
+        return (
+            len(self.ref) == 1
+            and len(self.alt) == 1
+            and self.ref != "N"
+            and self.alt != "N"
+            and self.ref != self.alt
+        )
+
+    def __str__(self) -> str:
+        gene_part = f" [{self.gene}]" if self.gene else ""
+        return f"{self.chromosome}:{self.position} {self.ref}>{self.alt}{gene_part} ({self.assembly})"
+
+
+@dataclass(frozen=True)
+class VariantQcResult:
+    """Result of prototype quality-control checks on a VariantRecord."""
+
+    variant: VariantRecord
+    passed: bool
+    issues: tuple[str, ...]
+
+
+def _extract_info_field(info_str: str, key: str) -> str | None:
+    """Extract value for KEY from a semicolon-delimited VCF INFO string."""
+    if not info_str or info_str == ".":
+        return None
+    for item in info_str.split(";"):
+        if "=" in item:
+            k, v = item.split("=", 1)
+            if k.strip().upper() == key.upper():
+                return v.strip()
+    return None
+
+
+def parse_synthetic_vcf_line(
+    line: str,
+    assembly: str = "GRCh38",
+) -> VariantRecord | None:
+    """Parse a single synthetic VCF-like variant line into a VariantRecord.
+
+    Expected columns (tab-separated):
+        CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO [optional extra columns]
+
+    Returns:
+        VariantRecord for a variant row, or None for blank/header lines.
+    """
+    stripped = line.strip()
+    if not stripped or stripped.startswith("#"):
+        return None
+
+    parts = stripped.split("\t")
+    if len(parts) < 5:
+        raise ValueError(f"Expected at least 5 tab-separated VCF columns, got {len(parts)}.")
+
+    chrom = parts[0]
+    try:
+        pos = int(parts[1].strip())
+    except ValueError as exc:
+        raise ValueError(f"Invalid integer position in VCF line: {parts[1]!r}") from exc
+
+    ref = parts[3]
+    # Take first ALT allele in this simple prototype parser if comma-separated.
+    alt = parts[4].split(",")[0]
+
+    qual: float | None = None
+    if len(parts) >= 6 and parts[5].strip() not in ("", "."):
+        try:
+            qual = float(parts[5].strip())
+        except ValueError as exc:
+            raise ValueError(f"Invalid QUAL value in VCF line: {parts[5]!r}") from exc
+
+    gene = ""
+    dp: int | None = None
+    if len(parts) >= 8:
+        raw_gene = _extract_info_field(parts[7], "GENE")
+        if raw_gene:
+            gene = raw_gene
+        raw_dp = _extract_info_field(parts[7], "DP")
+        if raw_dp is not None:
+            try:
+                dp = int(raw_dp)
+            except ValueError as exc:
+                raise ValueError(f"Invalid DP value in INFO field: {raw_dp!r}") from exc
+
+    return VariantRecord(
+        chromosome=chrom,
+        position=pos,
+        ref=ref,
+        alt=alt,
+        gene=gene,
+        assembly=assembly,
+        qual=qual,
+        dp=dp,
+    )
+
+
+def evaluate_variant_qc(
+    variant: VariantRecord,
+    min_qual: float = 20.0,
+    min_dp: int = 10,
+) -> VariantQcResult:
+    """Run basic prototype QC thresholds on a synthetic VariantRecord.
+
+    Note:
+        These thresholds are simple educational/prototype filters, not
+        validated clinical sequencing QC standards.
+    """
+    issues: list[str] = []
+
+    if variant.ref == variant.alt:
+        issues.append("REF and ALT alleles are identical (no nucleotide change).")
+
+    if variant.qual is not None and variant.qual < min_qual:
+        issues.append(f"QUAL ({variant.qual}) is below prototype threshold ({min_qual}).")
+
+    if variant.dp is not None and variant.dp < min_dp:
+        issues.append(f"DP ({variant.dp}) is below prototype threshold ({min_dp}).")
+
+    return VariantQcResult(
+        variant=variant,
+        passed=len(issues) == 0,
+        issues=tuple(issues),
+    )
