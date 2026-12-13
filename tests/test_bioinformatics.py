@@ -81,6 +81,24 @@ class TestBioinformaticsVariantsAndQc(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Line 2"):
             process_synthetic_vcf_lines(["# comment", "chr1 100 . A G"])
 
+    def test_failed_filter_label_fails_qc(self) -> None:
+        line = "chr1\t100\t.\tA\tG\t30.0\tLowQual\tDP=20"
+        parsed = parse_synthetic_vcf_line(line)
+        assert parsed is not None
+        qc = evaluate_variant_qc(parsed)
+        self.assertFalse(qc.passed)
+        self.assertEqual(len(qc.issues), 1)
+
+    def test_missing_qual_and_dp_fails_qc(self) -> None:
+        qc = evaluate_variant_qc(VariantRecord("chr1", 100, "A", "G"))
+        self.assertFalse(qc.passed)
+
+    def test_one_metric_and_unfiltered_passes_qc(self) -> None:
+        for kwargs in ({"qual": 30.0}, {"dp": 20}):
+            with self.subTest(**kwargs):
+                var = VariantRecord("chr1", 100, "A", "G", filter_status=".", **kwargs)
+                self.assertTrue(evaluate_variant_qc(var).passed)
+
 
 if __name__ == "__main__":
     unittest.main()

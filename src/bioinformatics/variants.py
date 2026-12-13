@@ -33,6 +33,7 @@ class VariantRecord:
     assembly: str = "GRCh38"
     qual: float | None = None
     dp: int | None = None
+    filter_status: str = "."
 
     def __post_init__(self) -> None:
         chrom_clean = self.chromosome.strip()
@@ -58,6 +59,7 @@ class VariantRecord:
         object.__setattr__(self, "alt", alt_clean)
         object.__setattr__(self, "gene", self.gene.strip().upper())
         object.__setattr__(self, "assembly", self.assembly.strip())
+        object.__setattr__(self, "filter_status", self.filter_status.strip() or ".")
 
     @property
     def is_snv(self) -> bool:
@@ -145,6 +147,8 @@ def parse_synthetic_vcf_line(
         except ValueError as exc:
             raise ValueError(f"Invalid QUAL value in VCF line: {parts[5]!r}") from exc
 
+    filter_status = parts[6] if len(parts) >= 7 else "."
+
     gene = ""
     dp: int | None = None
     if len(parts) >= 8:
@@ -167,6 +171,7 @@ def parse_synthetic_vcf_line(
         assembly=assembly,
         qual=qual,
         dp=dp,
+        filter_status=filter_status,
     )
 
 
@@ -185,6 +190,12 @@ def evaluate_variant_qc(
 
     if variant.ref == variant.alt:
         issues.append("REF and ALT alleles are identical (no nucleotide change).")
+
+    if variant.filter_status.upper() not in ("PASS", "."):
+        issues.append(f"FILTER ({variant.filter_status}) marks the variant as failed.")
+
+    if variant.qual is None and variant.dp is None:
+        issues.append("QUAL and DP are both missing; no quality evidence.")
 
     if variant.qual is not None and variant.qual < min_qual:
         issues.append(f"QUAL ({variant.qual}) is below prototype threshold ({min_qual}).")
