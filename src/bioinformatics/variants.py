@@ -1,4 +1,4 @@
-﻿"""Synthetic variant data structures, VCF line parsing, and QC checks for GENEPREDICT (v0.1.0-alpha).
+"""Synthetic variant data structures, VCF line parsing, and QC checks for GENEPREDICT (v0.1.0-alpha).
 
 Non-clinical research and educational prototype module.
 Models simplified genomic variant records, parses synthetic VCF-like lines/files,
@@ -7,6 +7,7 @@ and performs structural/QC validation on synthetic variant data.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +47,11 @@ class VariantRecord:
             raise ValueError("REF allele must contain only valid DNA bases (A, C, G, T, N).")
         if not alt_clean or not set(alt_clean).issubset(VALID_DNA_BASES):
             raise ValueError("ALT allele must contain only valid DNA bases (A, C, G, T, N).")
+
+        if self.qual is not None and (not math.isfinite(self.qual) or self.qual < 0):
+            raise ValueError("QUAL must be a finite, non-negative number.")
+        if self.dp is not None and self.dp < 0:
+            raise ValueError("DP must be non-negative.")
 
         object.__setattr__(self, "chromosome", chrom_clean)
         object.__setattr__(self, "ref", ref_clean)
@@ -206,13 +212,16 @@ def process_synthetic_vcf_lines(
     failed_qc_results: list[VariantQcResult] = []
     skipped_lines = 0
 
-    for raw_line in lines:
+    for line_number, raw_line in enumerate(lines, start=1):
         stripped = raw_line.strip()
         if not stripped or stripped.startswith("#"):
             skipped_lines += 1
             continue
 
-        record = parse_synthetic_vcf_line(raw_line, assembly=assembly)
+        try:
+            record = parse_synthetic_vcf_line(raw_line, assembly=assembly)
+        except ValueError as exc:
+            raise ValueError(f"Line {line_number}: {exc}") from exc
         if record is None:
             skipped_lines += 1
             continue
@@ -243,7 +252,7 @@ def load_synthetic_vcf_file(
 ) -> BatchVariantSummary:
     """Read a synthetic VCF-like file from disk and run batch parsing + QC."""
     path = Path(file_path)
-    content = path.read_text(encoding="utf-8")
+    content = path.read_text(encoding="utf-8-sig")
     return process_synthetic_vcf_lines(
         content.splitlines(),
         assembly=assembly,
