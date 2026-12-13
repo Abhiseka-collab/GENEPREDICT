@@ -1,4 +1,4 @@
-﻿"""Unit tests for GENEPREDICT synthetic variant models, VCF parsing, and QC checks."""
+"""Unit tests for GENEPREDICT synthetic variant models, VCF parsing, and QC checks."""
 
 import sys
 import unittest
