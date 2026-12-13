@@ -1,4 +1,4 @@
-﻿"""Mendelian inheritance and probability calculations for GENEPREDICT (v0.1.0-alpha).
+"""Mendelian inheritance and probability calculations for GENEPREDICT (v0.1.0-alpha).
 
 Non-clinical research and educational prototype module.
 Models diploid gamete segregation, Punnett square combinations, and
@@ -70,6 +70,21 @@ class XLinkedSummary:
     offspring_outcome_probabilities: dict[str, float]
     xx_pathogenic_allele_probability: float
     xy_pathogenic_allele_probability: float
+
+
+def _require_single_variant_model(
+    target: Allele,
+    parent_alleles: tuple[Allele, ...],
+) -> None:
+    """Reject inputs that the one-pathogenic-allele model cannot classify."""
+    if not target.is_pathogenic:
+        raise ValueError(f"Analyzed allele {target.symbol!r} must have is_pathogenic=True.")
+    for allele in parent_alleles:
+        if allele.is_pathogenic != (allele.symbol == target.symbol):
+            raise ValueError(
+                f"Parent allele {allele.symbol!r} is inconsistent with analyzed allele "
+                f"{target.symbol!r}: only one pathogenic allele per locus is supported."
+            )
 
 
 def generate_gametes(genotype: Genotype) -> tuple[Allele, Allele]:
@@ -151,6 +166,8 @@ def analyze_autosomal_recessive_cross(
     precision: int = 4,
 ) -> AutosomalRecessiveSummary:
     """Calculate carrier and homozygous-pathogenic probabilities for a cross."""
+    _require_single_variant_model(carrier_allele, parent_1.as_tuple() + parent_2.as_tuple())
+
     p1_gametes = generate_gametes(parent_1)
     p2_gametes = generate_gametes(parent_2)
     total_cells = len(p1_gametes) * len(p2_gametes)
@@ -192,8 +209,9 @@ def analyze_autosomal_dominant_cross(
     precision: int = 4,
 ) -> AutosomalDominantSummary:
     """Calculate offspring probabilities for a simplified autosomal dominant cross."""
-    if not dominant_pathogenic_allele.is_pathogenic:
-        raise ValueError("dominant_pathogenic_allele must have is_pathogenic=True.")
+    _require_single_variant_model(
+        dominant_pathogenic_allele, parent_1.as_tuple() + parent_2.as_tuple()
+    )
 
     p1_gametes = generate_gametes(parent_1)
     p2_gametes = generate_gametes(parent_2)
@@ -242,8 +260,9 @@ def analyze_x_linked_cross(
     precision: int = 4,
 ) -> XLinkedSummary:
     """Calculate offspring outcomes for an X-linked locus (XX parent x XY parent)."""
-    if not pathogenic_allele.is_pathogenic:
-        raise ValueError("pathogenic_allele must have is_pathogenic=True.")
+    _require_single_variant_model(
+        pathogenic_allele, xx_parent_genotype.as_tuple() + (xy_parent_x_allele,)
+    )
 
     xx_gametes = generate_gametes(xx_parent_genotype)
     # XY parent contributes either its single X allele or a Y chromosome (represented as None).

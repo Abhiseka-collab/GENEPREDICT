@@ -1,4 +1,4 @@
-﻿"""Unit tests for GENEPREDICT genetics and Mendelian inheritance modules."""
+"""Unit tests for GENEPREDICT genetics and Mendelian inheritance modules."""
 
 import sys
 import unittest
@@ -116,6 +116,23 @@ class TestGeneticsAndMendelianEngine(unittest.TestCase):
         xx_carrier = Genotype(self.x_normal, self.x_pathogenic)
         with self.assertRaises(ValueError):
             analyze_x_linked_cross(xx_carrier, self.x_normal, self.x_normal)
+
+    def test_non_pathogenic_allele_in_recessive_raises(self) -> None:
+        carrier = Genotype(self.wild_type, self.recessive_mut)
+        with self.assertRaises(ValueError):
+            analyze_autosomal_recessive_cross(carrier, carrier, self.wild_type)
+
+    def test_second_pathogenic_allele_raises(self) -> None:
+        other = Allele("b", is_pathogenic=True)
+        carrier = Genotype(self.wild_type, self.recessive_mut)
+        other_carrier = Genotype(self.wild_type, other)
+
+        with self.assertRaises(ValueError):
+            analyze_autosomal_recessive_cross(carrier, other_carrier, self.recessive_mut)
+        with self.assertRaises(ValueError):
+            analyze_autosomal_dominant_cross(carrier, other_carrier, self.recessive_mut)
+        with self.assertRaises(ValueError):
+            analyze_x_linked_cross(carrier, other, self.recessive_mut)
 
 
 if __name__ == "__main__":
