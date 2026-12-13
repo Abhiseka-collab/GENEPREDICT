@@ -1,4 +1,4 @@
-﻿"""Unit tests for GENEPREDICT structured text reporting helpers."""
+"""Unit tests for GENEPREDICT structured text reporting helpers."""
 
 import sys
 import unittest
@@ -8,7 +8,7 @@ SRC_DIR = Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from bioinformatics import VariantRecord, evaluate_variant_qc
+from bioinformatics import VariantRecord, evaluate_variant_qc, process_synthetic_vcf_lines
 from genetics import Allele, Genotype
 from inheritance import (
     analyze_autosomal_dominant_cross,
@@ -17,6 +17,7 @@ from inheritance import (
 )
 from reporting import (
     PROTOTYPE_DISCLAIMER,
+    format_batch_qc_report,
     format_dominant_report,
     format_recessive_report,
     format_variant_qc_report,
@@ -66,6 +67,27 @@ class TestReportingSummaries(unittest.TestCase):
         pass_text = format_variant_qc_report(evaluate_variant_qc(good_var))
         self.assertIn("PASS", pass_text)
         self.assertIn("QC Flags: None", pass_text)
+
+    def test_batch_report_lists_counts_and_failures(self) -> None:
+        summary = process_synthetic_vcf_lines(
+            [
+                "# comment",
+                "chr1\t100\t.\tA\tG\t30.0\tPASS\tGENE=CFTR;DP=20",
+                "chr11\t200\t.\tT\tA\t14.0\tLowQual\tGENE=HBB;DP=6",
+            ]
+        )
+        text = format_batch_qc_report(summary)
+
+        self.assertIn("Variants Parsed: 2", text)
+        self.assertIn("Passed: 1", text)
+        self.assertIn("Failed: 1", text)
+        self.assertIn("HBB", text)
+        self.assertIn("FILTER (LowQual)", text)
+        self.assertIn(PROTOTYPE_DISCLAIMER, text)
+
+    def test_batch_report_with_no_failures(self) -> None:
+        text = format_batch_qc_report(process_synthetic_vcf_lines([]))
+        self.assertIn("Failed Variants: None", text)
 
 
 if __name__ == "__main__":

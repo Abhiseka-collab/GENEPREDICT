@@ -1,4 +1,4 @@
-﻿"""Structured text summaries for GENEPREDICT inheritance and variant QC outputs (v0.1.0-alpha).
+"""Structured text summaries for GENEPREDICT inheritance and variant QC outputs (v0.1.0-alpha).
 
 Non-clinical research and educational prototype module.
 Formats deterministic Mendelian calculation and variant QC outputs with explicit
@@ -7,7 +7,7 @@ assumptions, limitations, and non-clinical disclaimers.
 
 from __future__ import annotations
 
-from bioinformatics import VariantQcResult
+from bioinformatics import BatchVariantSummary, VariantQcResult
 from inheritance import (
     AutosomalDominantSummary,
     AutosomalRecessiveSummary,
@@ -149,6 +149,37 @@ def format_variant_qc_report(
             lines.append(f"  - {issue}")
     else:
         lines.append("QC Flags: None")
+
+    lines.extend([
+        "Assumptions: Uses simplified prototype QC thresholds on synthetic/educational "
+        "variant records; does not represent clinical variant classification.",
+        PROTOTYPE_DISCLAIMER,
+    ])
+    return "\n".join(lines)
+
+
+def format_batch_qc_report(
+    summary: BatchVariantSummary,
+    model_version: str = "0.1.0-alpha",
+) -> str:
+    """Format a batch of synthetic variant QC results into readable plain text."""
+    lines = [
+        "=== GENEPREDICT Batch Variant QC Report ===",
+        f"Model Version: {model_version}",
+        f"Lines Read: {summary.total_lines_read}",
+        f"Header/Blank Lines Skipped: {summary.skipped_header_or_blank_lines}",
+        f"Variants Parsed: {len(summary.parsed_variants)}",
+        f"Passed: {len(summary.passed_variants)}",
+        f"Failed: {len(summary.failed_qc_results)}",
+    ]
+
+    if summary.failed_qc_results:
+        lines.append("Failed Variants:")
+        for result in summary.failed_qc_results:
+            lines.append(f"  - {result.variant}")
+            lines.extend(f"      * {issue}" for issue in result.issues)
+    else:
+        lines.append("Failed Variants: None")
 
     lines.extend([
         "Assumptions: Uses simplified prototype QC thresholds on synthetic/educational "

@@ -1,7 +1,8 @@
-﻿"""Reporting package for GENEPREDICT."""
+"""Reporting package for GENEPREDICT."""
 
 from .summary import (
     PROTOTYPE_DISCLAIMER,
+    format_batch_qc_report,
     format_dominant_report,
     format_recessive_report,
     format_variant_qc_report,
@@ -10,6 +11,7 @@ from .summary import (
 
 __all__ = [
     "PROTOTYPE_DISCLAIMER",
+    "format_batch_qc_report",
     "format_dominant_report",
     "format_recessive_report",
     "format_variant_qc_report",
