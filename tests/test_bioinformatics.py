@@ -16,6 +16,7 @@ from bioinformatics import (
     evaluate_variant_qc,
     load_synthetic_vcf_file,
     parse_synthetic_vcf_line,
+    parse_synthetic_vcf_records,
     process_synthetic_vcf_lines,
 )
 
@@ -98,6 +99,23 @@ class TestBioinformaticsVariantsAndQc(unittest.TestCase):
             with self.subTest(**kwargs):
                 var = VariantRecord("chr1", 100, "A", "G", filter_status=".", **kwargs)
                 self.assertTrue(evaluate_variant_qc(var).passed)
+
+    def test_multi_allele_row_gives_one_record_per_alt(self) -> None:
+        line = "chr1\t100\t.\tA\tG,T\t30.0\tPASS\tDP=20"
+        self.assertEqual([r.alt for r in parse_synthetic_vcf_records(line)], ["G", "T"])
+
+        batch = process_synthetic_vcf_lines([line])
+        self.assertEqual(batch.total_lines_read, 1)
+        self.assertEqual(len(batch.passed_variants), 2)
+
+    def test_single_record_parser_rejects_multi_allele_row(self) -> None:
+        with self.assertRaises(ValueError):
+            parse_synthetic_vcf_line("chr1\t100\t.\tA\tG,T")
+
+    def test_duplicate_or_empty_alt_raises(self) -> None:
+        for alt in ("G,g", "G,"):
+            with self.subTest(alt=alt), self.assertRaises(ValueError):
+                parse_synthetic_vcf_records(f"chr1\t100\t.\tA\t{alt}")
 
 
 if __name__ == "__main__":

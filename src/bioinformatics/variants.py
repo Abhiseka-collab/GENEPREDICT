@@ -114,17 +114,32 @@ def parse_synthetic_vcf_line(
     line: str,
     assembly: str = "GRCh38",
 ) -> VariantRecord | None:
-    """Parse a single synthetic VCF-like variant line into a VariantRecord.
+    """Parse a line that holds at most one ALT allele.
+
+    Returns None for blank/header lines. Raises ValueError for multi-allele rows;
+    use parse_synthetic_vcf_records for those.
+    """
+    records = parse_synthetic_vcf_records(line, assembly=assembly)
+    if len(records) > 1:
+        raise ValueError("Multi-allele row: use parse_synthetic_vcf_records.")
+    return records[0] if records else None
+
+
+def parse_synthetic_vcf_records(
+    line: str,
+    assembly: str = "GRCh38",
+) -> tuple[VariantRecord, ...]:
+    """Parse one synthetic VCF-like line into one VariantRecord per ALT allele.
 
     Expected columns (tab-separated):
         CHROM, POS, ID, REF, ALT, QUAL, FILTER, INFO [optional extra columns]
 
     Returns:
-        VariantRecord for a variant row, or None for blank/header lines.
+        A tuple of records, which is empty for blank/header lines.
     """
     stripped = line.strip()
     if not stripped or stripped.startswith("#"):
-        return None
+        return ()
 
     parts = stripped.split("\t")
     if len(parts) < 5:
@@ -137,8 +152,9 @@ def parse_synthetic_vcf_line(
         raise ValueError(f"Invalid integer position in VCF line: {parts[1]!r}") from exc
 
     ref = parts[3]
-    # Take first ALT allele in this simple prototype parser if comma-separated.
-    alt = parts[4].split(",")[0]
+    alts = [allele.strip().upper() for allele in parts[4].split(",")]
+    if len(set(alts)) != len(alts):
+        raise ValueError(f"Duplicate ALT allele in VCF line: {parts[4]!r}")
 
     qual: float | None = None
     if len(parts) >= 6 and parts[5].strip() not in ("", "."):
@@ -162,16 +178,19 @@ def parse_synthetic_vcf_line(
             except ValueError as exc:
                 raise ValueError(f"Invalid DP value in INFO field: {raw_dp!r}") from exc
 
-    return VariantRecord(
-        chromosome=chrom,
-        position=pos,
-        ref=ref,
-        alt=alt,
-        gene=gene,
-        assembly=assembly,
-        qual=qual,
-        dp=dp,
-        filter_status=filter_status,
+    return tuple(
+        VariantRecord(
+            chromosome=chrom,
+            position=pos,
+            ref=ref,
+            alt=alt,
+            gene=gene,
+            assembly=assembly,
+            qual=qual,
+            dp=dp,
+            filter_status=filter_status,
+        )
+        for alt in alts
     )
 
 
@@ -230,20 +249,18 @@ def process_synthetic_vcf_lines(
             continue
 
         try:
-            record = parse_synthetic_vcf_line(raw_line, assembly=assembly)
+            records = parse_synthetic_vcf_records(raw_line, assembly=assembly)
         except ValueError as exc:
             raise ValueError(f"Line {line_number}: {exc}") from exc
-        if record is None:
-            skipped_lines += 1
-            continue
 
-        qc = evaluate_variant_qc(record, min_qual=min_qual, min_dp=min_dp)
-        parsed_variants.append(record)
-        qc_results.append(qc)
-        if qc.passed:
-            passed_variants.append(record)
-        else:
-            failed_qc_results.append(qc)
+        for record in records:
+            qc = evaluate_variant_qc(record, min_qual=min_qual, min_dp=min_dp)
+            parsed_variants.append(record)
+            qc_results.append(qc)
+            if qc.passed:
+                passed_variants.append(record)
+            else:
+                failed_qc_results.append(qc)
 
     return BatchVariantSummary(
         total_lines_read=len(lines),

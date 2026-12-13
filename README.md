@@ -1,32 +1,58 @@
 # GENEPREDICT
 
-## Project Overview
+An educational genomics prototype in Python. It reads synthetic variant data, applies quality checks and calculates Mendelian inheritance probabilities.
 
-GENEPREDICT is an integrated genomic intelligence and molecular diagnostic research platform.
+> **Not a clinical tool.** It does not diagnose disease or predict a real person's risk. Use synthetic data only.
 
-The project aims to combine genomic data processing, genetic variant interpretation, inheritance probability calculations, and future integration with specialised molecular diagnostic hardware.
+## Features
 
-## Core Development Modules
+- Parses a simplified, tab-separated VCF format and reports the line number of bad input
+- Reads each ALT allele of a multi-allele row as a separate variant
+- Applies prototype quality control: FILTER label, QUAL >= 20 and DP >= 10
+- Produces a batch QC report with the reason for each failure
+- Calculates autosomal recessive, autosomal dominant and X-linked probabilities
+- Connects a variant that passed QC to a user-supplied inheritance scenario
 
-1. Genetics
-2. Mendelian Inheritance
-3. Genetic Risk Calculation
-4. Bioinformatics
-5. Pharmacogenomics
-6. Genomic Reporting
-7. Hardware Integration
+## Quick start
 
-## Development Philosophy
+Requires Python 3.10 or later. No third-party packages are needed. Run these from the repository root.
 
-- Scientific accuracy
-- Reproducibility
-- Modular architecture
-- Evidence-based interpretation
-- Data privacy and security
-- Continuous validation
+```
+python -m unittest discover -s tests -v
+python run_batch_report.py
+python run_scenario.py CFTR recessive 1 1
+python run_scenario.py F8 x_linked 1 0
+```
 
-## Current Development Stage
+The two numbers are each parent's ALT allele copies (0, 1 or 2). In `x_linked` mode the first is the XX parent and the second is the XY parent (0 or 1).
 
-GENEPREDICT 1.0 — Foundational Software Development.
+The inheritance mode and genotypes are supplied by the user, never inferred. Treating the ALT allele as pathogenic is a teaching assumption.
 
-Initial development will use synthetic genetic datasets and validated inheritance models. It is a research and educational software project, not a clinical diagnostic system.
+## Project structure
+
+| Path | Contents |
+|---|---|
+| `src/genetics` | Allele and genotype models |
+| `src/inheritance` | Mendelian calculations |
+| `src/bioinformatics` | Variant parsing and QC |
+| `src/reporting` | Text reports and scenarios |
+| `data` | Synthetic sample VCF |
+| `tests` | Unit tests |
+
+## Limitations
+
+- QC thresholds are illustrative, not validated sequencing standards
+- ALT alleles of a multi-allele row share the same QUAL and DP
+- One pathogenic allele per gene; no compound heterozygosity
+- No penetrance, expressivity, de novo mutations or X-inactivation
+
+## Roadmap
+
+The long-term aim is a genomic intelligence and molecular diagnostic research platform. None of the items below is built yet.
+
+1. Export reports as JSON and CSV
+2. Genetic risk calculation using documented, cited models
+3. Variant annotation from public reference databases
+4. Educational pharmacogenomics examples from published guidelines
+5. Machine learning experiments on public research datasets
+6. Hardware integration

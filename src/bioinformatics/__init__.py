@@ -1,4 +1,4 @@
-﻿"""Bioinformatics package for GENEPREDICT."""
+"""Bioinformatics package for GENEPREDICT."""
 
 from .variants import (
     BatchVariantSummary,
@@ -7,6 +7,7 @@ from .variants import (
     evaluate_variant_qc,
     load_synthetic_vcf_file,
     parse_synthetic_vcf_line,
+    parse_synthetic_vcf_records,
     process_synthetic_vcf_lines,
 )
 
@@ -17,5 +18,6 @@ __all__ = [
     "evaluate_variant_qc",
     "load_synthetic_vcf_file",
     "parse_synthetic_vcf_line",
+    "parse_synthetic_vcf_records",
     "process_synthetic_vcf_lines",
 ]
