@@ -1,13 +1,14 @@
 ﻿"""Synthetic variant data structures, VCF line parsing, and QC checks for GENEPREDICT (v0.1.0-alpha).
 
 Non-clinical research and educational prototype module.
-Models simplified genomic variant records, parses synthetic VCF-like lines,
+Models simplified genomic variant records, parses synthetic VCF-like lines/files,
 and performs structural/QC validation on synthetic variant data.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 VALID_DNA_BASES = set("ACGTN")
 
@@ -75,6 +76,18 @@ class VariantQcResult:
     variant: VariantRecord
     passed: bool
     issues: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class BatchVariantSummary:
+    """Summary of batch parsing and prototype QC evaluation over synthetic VCF lines."""
+
+    total_lines_read: int
+    skipped_header_or_blank_lines: int
+    parsed_variants: tuple[VariantRecord, ...]
+    qc_results: tuple[VariantQcResult, ...]
+    passed_variants: tuple[VariantRecord, ...]
+    failed_qc_results: tuple[VariantQcResult, ...]
 
 
 def _extract_info_field(info_str: str, key: str) -> str | None:
@@ -177,4 +190,63 @@ def evaluate_variant_qc(
         variant=variant,
         passed=len(issues) == 0,
         issues=tuple(issues),
+    )
+
+
+def process_synthetic_vcf_lines(
+    lines: list[str] | tuple[str, ...],
+    assembly: str = "GRCh38",
+    min_qual: float = 20.0,
+    min_dp: int = 10,
+) -> BatchVariantSummary:
+    """Parse multiple synthetic VCF-like lines and run prototype QC on each variant."""
+    parsed_variants: list[VariantRecord] = []
+    qc_results: list[VariantQcResult] = []
+    passed_variants: list[VariantRecord] = []
+    failed_qc_results: list[VariantQcResult] = []
+    skipped_lines = 0
+
+    for raw_line in lines:
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            skipped_lines += 1
+            continue
+
+        record = parse_synthetic_vcf_line(raw_line, assembly=assembly)
+        if record is None:
+            skipped_lines += 1
+            continue
+
+        qc = evaluate_variant_qc(record, min_qual=min_qual, min_dp=min_dp)
+        parsed_variants.append(record)
+        qc_results.append(qc)
+        if qc.passed:
+            passed_variants.append(record)
+        else:
+            failed_qc_results.append(qc)
+
+    return BatchVariantSummary(
+        total_lines_read=len(lines),
+        skipped_header_or_blank_lines=skipped_lines,
+        parsed_variants=tuple(parsed_variants),
+        qc_results=tuple(qc_results),
+        passed_variants=tuple(passed_variants),
+        failed_qc_results=tuple(failed_qc_results),
+    )
+
+
+def load_synthetic_vcf_file(
+    file_path: str | Path,
+    assembly: str = "GRCh38",
+    min_qual: float = 20.0,
+    min_dp: int = 10,
+) -> BatchVariantSummary:
+    """Read a synthetic VCF-like file from disk and run batch parsing + QC."""
+    path = Path(file_path)
+    content = path.read_text(encoding="utf-8")
+    return process_synthetic_vcf_lines(
+        content.splitlines(),
+        assembly=assembly,
+        min_qual=min_qual,
+        min_dp=min_dp,
     )
