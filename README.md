@@ -15,10 +15,11 @@ An educational genomics prototype in Python. It reads synthetic variant data, ap
 - Exports batch QC results as JSON and CSV
 - Estimates Hardy-Weinberg genotype frequencies from an allele frequency
 - Adds annotations from a local table of invented teaching data
+- Trains a tumour versus normal classifier on public thyroid cancer expression data
 
 ## Quick start
 
-Requires Python 3.10 or later. No third-party packages are needed. Run these from the repository root.
+Requires Python 3.10 or later. Only the machine learning model needs third-party packages. Run these from the repository root.
 
 ```
 python -m unittest discover -s tests -v
@@ -34,6 +35,32 @@ python run_annotation.py
 The two numbers are each parent's ALT allele copies (0, 1 or 2). In `x_linked` mode the first is the XX parent and the second is the XY parent (0 or 1).
 
 The inheritance mode and genotypes are supplied by the user, never inferred. Treating the ALT allele as pathogenic is a teaching assumption.
+
+## Thyroid expression model
+
+Install the extra packages:
+
+```
+python -m pip install -r requirements-ml.txt
+```
+
+Download the `TCGA.THCA.sampleMap/HiSeqV2` gene expression file (IlluminaHiSeq, TCGA Hub) from [UCSC Xena](https://xenabrowser.net/datapages/), save it as `external_data/HiSeqV2.gz`, then run:
+
+```
+python run_thyroid_ml.py external_data/HiSeqV2.gz
+```
+
+Logistic regression, 5-fold cross-validation grouped by patient, with genes selected inside each training fold:
+
+| Measure | Result |
+|---|---|
+| Tumour samples correct | 501 of 505 |
+| Normal samples correct | 58 of 59 |
+| Sensitivity | 0.992 |
+| Specificity | 0.983 |
+| Balanced accuracy | 0.988 |
+
+Eight samples of other types were excluded. Tumour and normal tissue differ strongly, so this score does not show clinical usefulness. It has not been validated on an independent dataset.
 
 ## Project structure
 
@@ -61,5 +88,5 @@ The long-term aim is a genomic intelligence and molecular diagnostic research pl
 
 1. Variant annotation from public reference databases
 2. Educational pharmacogenomics examples from published guidelines
-3. Machine learning experiments on public research datasets
+3. Validate the expression model on an independent dataset
 4. Hardware integration
