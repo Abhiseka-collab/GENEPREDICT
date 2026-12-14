@@ -1,0 +1,5 @@
+# SYNTHETIC teaching data. These labels are invented and say nothing about real variants.
+assembly	chrom	pos	ref	alt	label	note
+GRCh38	chr7	117559590	G	A	example_flagged	Invented entry for the CFTR sample row.
+GRCh38	chr11	5227002	T	A	example_uncertain	Invented entry for the HBB sample row.
+GRCh38	chr17	43094464	G	A	example_uncertain	Invented entry for the BRCA1 sample row.

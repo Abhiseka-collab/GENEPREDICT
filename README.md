@@ -12,6 +12,9 @@ An educational genomics prototype in Python. It reads synthetic variant data, ap
 - Produces a batch QC report with the reason for each failure
 - Calculates autosomal recessive, autosomal dominant and X-linked probabilities
 - Connects a variant that passed QC to a user-supplied inheritance scenario
+- Exports batch QC results as JSON and CSV
+- Estimates Hardy-Weinberg genotype frequencies from an allele frequency
+- Adds annotations from a local table of invented teaching data
 
 ## Quick start
 
@@ -22,6 +25,10 @@ python -m unittest discover -s tests -v
 python run_batch_report.py
 python run_scenario.py CFTR recessive 1 1
 python run_scenario.py F8 x_linked 1 0
+python run_export.py
+python run_hardy_weinberg.py 0.01
+python run_hardy_weinberg.py 0.1 --x-linked
+python run_annotation.py
 ```
 
 The two numbers are each parent's ALT allele copies (0, 1 or 2). In `x_linked` mode the first is the XX parent and the second is the XY parent (0 or 1).
@@ -36,7 +43,7 @@ The inheritance mode and genotypes are supplied by the user, never inferred. Tre
 | `src/inheritance` | Mendelian calculations |
 | `src/bioinformatics` | Variant parsing and QC |
 | `src/reporting` | Text reports and scenarios |
-| `data` | Synthetic sample VCF |
+| `data` | Synthetic sample VCF and annotations |
 | `tests` | Unit tests |
 
 ## Limitations
@@ -45,14 +52,14 @@ The inheritance mode and genotypes are supplied by the user, never inferred. Tre
 - ALT alleles of a multi-allele row share the same QUAL and DP
 - One pathogenic allele per gene; no compound heterozygosity
 - No penetrance, expressivity, de novo mutations or X-inactivation
+- Hardy-Weinberg figures describe an idealised population, not one person
+- Annotations are invented; no public database is connected
 
 ## Roadmap
 
 The long-term aim is a genomic intelligence and molecular diagnostic research platform. None of the items below is built yet.
 
-1. Export reports as JSON and CSV
-2. Genetic risk calculation using documented, cited models
-3. Variant annotation from public reference databases
-4. Educational pharmacogenomics examples from published guidelines
-5. Machine learning experiments on public research datasets
-6. Hardware integration
+1. Variant annotation from public reference databases
+2. Educational pharmacogenomics examples from published guidelines
+3. Machine learning experiments on public research datasets
+4. Hardware integration
