@@ -11,7 +11,7 @@ An educational genomics prototype in Python. It reads synthetic variant data, ap
 - Applies prototype quality control: FILTER label, QUAL >= 20 and DP >= 10
 - Produces a batch QC report with the reason for each failure
 - Calculates autosomal recessive, autosomal dominant and X-linked probabilities
-- Connects a variant that passed QC to a user-supplied inheritance scenario
+- Gates a user-supplied inheritance scenario on a variant that passed QC and has a matching chromosome type. The probabilities depend only on the parental ALT copy numbers you supply, not on the variant itself
 - Exports batch QC results as JSON and CSV
 - Estimates Hardy-Weinberg genotype frequencies from an allele frequency
 - Adds annotations from a local table of invented teaching data
@@ -35,6 +35,19 @@ python run_annotation.py
 The two numbers are each parent's ALT allele copies (0, 1 or 2). In `x_linked` mode the first is the XX parent and the second is the XY parent (0 or 1).
 
 The inheritance mode and genotypes are supplied by the user, never inferred. Treating the ALT allele as pathogenic is a teaching assumption.
+
+X-linked reports give probabilities for each sex once the child's sex is known (for example, a carrier mother and unaffected father give 50% of daughters as carriers and 50% of sons with the pathogenic allele). A separate line gives the share of all offspring.
+
+## Development
+
+```
+python -m pip install -e ".[ml,dev]"
+ruff check src tests run_*.py
+mypy
+python -m unittest discover -s tests -v
+```
+
+The same checks run in GitHub Actions on Python 3.10 to 3.13.
 
 ## Thyroid expression model
 

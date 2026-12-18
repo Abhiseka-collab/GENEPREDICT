@@ -107,14 +107,27 @@ def format_x_linked_report(
         f"XY Parent X Allele: {summary.xy_parent_x_allele}",
         "Offspring Outcome Probabilities (per independent pregnancy):",
         *_format_probabilities(summary.offspring_outcome_probabilities),
+        "Given the child's sex is known:",
         (
-            "XX Offspring Carrying Pathogenic Allele Probability: "
-            f"{summary.xx_pathogenic_allele_probability:.4f} "
-            f"({summary.xx_pathogenic_allele_probability * 100:.2f}%)"
+            "  - Daughter (XX) is a carrier with one pathogenic allele: "
+            f"{summary.daughter_carrier_probability:.4f} "
+            f"({summary.daughter_carrier_probability * 100:.2f}%)"
         ),
         (
-            "XY Offspring Carrying Pathogenic Allele Probability: "
-            f"{summary.xy_pathogenic_allele_probability:.4f} "
+            "  - Daughter (XX) has two pathogenic alleles: "
+            f"{summary.daughter_homozygous_pathogenic_probability:.4f} "
+            f"({summary.daughter_homozygous_pathogenic_probability * 100:.2f}%)"
+        ),
+        (
+            "  - Son (XY) has the pathogenic allele: "
+            f"{summary.son_pathogenic_allele_probability:.4f} "
+            f"({summary.son_pathogenic_allele_probability * 100:.2f}%)"
+        ),
+        (
+            "Share of all offspring (sex not yet known): "
+            f"XX with a pathogenic allele {summary.xx_pathogenic_allele_probability:.4f} "
+            f"({summary.xx_pathogenic_allele_probability * 100:.2f}%), "
+            f"XY with the pathogenic allele {summary.xy_pathogenic_allele_probability:.4f} "
             f"({summary.xy_pathogenic_allele_probability * 100:.2f}%)"
         ),
         "Assumptions: Simplified X/Y gamete segregation; does not model "

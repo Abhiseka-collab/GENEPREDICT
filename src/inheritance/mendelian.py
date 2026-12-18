@@ -63,6 +63,12 @@ class XLinkedSummary:
         - Offspring probabilities apply independently per pregnancy.
         - Does not model X-inactivation skewing, mosaicism, penetrance, or
           clinical diagnosis.
+
+    Denominators:
+        - offspring_outcome_probabilities and the two xx_/xy_ fields are shares
+          of ALL offspring (an XX child and an XY child are each 0.5 of the total).
+        - The daughter_/son_ fields are conditional: they apply once the child's
+          sex is known, so they sum within each sex.
     """
 
     xx_parent_genotype: Genotype
@@ -70,6 +76,9 @@ class XLinkedSummary:
     offspring_outcome_probabilities: dict[str, float]
     xx_pathogenic_allele_probability: float
     xy_pathogenic_allele_probability: float
+    daughter_carrier_probability: float
+    daughter_homozygous_pathogenic_probability: float
+    son_pathogenic_allele_probability: float
 
 
 def _require_single_variant_model(
@@ -291,10 +300,26 @@ def analyze_x_linked_cross(
         k: round(v, precision) for k, v in sorted(raw_outcomes.items())
     }
 
+    # Conditional on the child's sex: each X from the XX parent is equally likely.
+    father_copies = int(xy_parent_x_allele.is_pathogenic)
+    daughter_carrier = 0.0
+    daughter_homozygous = 0.0
+    son_pathogenic = 0.0
+    for x_from_xx in xx_gametes:
+        if x_from_xx.is_pathogenic + father_copies == 1:
+            daughter_carrier += 0.5
+        elif x_from_xx.is_pathogenic + father_copies == 2:
+            daughter_homozygous += 0.5
+        if x_from_xx.is_pathogenic:
+            son_pathogenic += 0.5
+
     return XLinkedSummary(
         xx_parent_genotype=xx_parent_genotype,
         xy_parent_x_allele=xy_parent_x_allele,
         offspring_outcome_probabilities=rounded_outcomes,
         xx_pathogenic_allele_probability=round(xx_path_prob, precision),
         xy_pathogenic_allele_probability=round(xy_path_prob, precision),
+        daughter_carrier_probability=round(daughter_carrier, precision),
+        daughter_homozygous_pathogenic_probability=round(daughter_homozygous, precision),
+        son_pathogenic_allele_probability=round(son_pathogenic, precision),
     )

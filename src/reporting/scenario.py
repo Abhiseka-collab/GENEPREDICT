@@ -84,6 +84,9 @@ def format_variant_scenario_report(
     qc_text = format_variant_qc_report(qc).replace(f"\n{PROTOTYPE_DISCLAIMER}", "")
     assumption = (
         "Scenario Assumption: ALT is treated as pathogenic for education only. "
-        "This is not a finding about the variant."
+        "This is not a finding about the variant. The probabilities come only from "
+        "the parental ALT copy numbers you supplied; this report does not use the "
+        "variant's identity (gene, position or alleles) beyond the QC check and "
+        "the chromosome type."
     )
     return "\n\n".join([qc_text, assumption, inheritance_text])

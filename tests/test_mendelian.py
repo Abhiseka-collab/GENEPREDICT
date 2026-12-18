@@ -112,6 +112,31 @@ class TestGeneticsAndMendelianEngine(unittest.TestCase):
         self.assertEqual(summary.xx_pathogenic_allele_probability, 0.25)
         self.assertEqual(summary.xy_pathogenic_allele_probability, 0.25)
 
+    def test_x_linked_per_sex_probabilities_for_carrier_mother(self) -> None:
+        xx_carrier = Genotype(self.x_normal, self.x_pathogenic)
+        summary = analyze_x_linked_cross(xx_carrier, self.x_normal, self.x_pathogenic)
+
+        # The all-offspring share is 0.25, but within each sex it is 0.5.
+        self.assertEqual(summary.daughter_carrier_probability, 0.5)
+        self.assertEqual(summary.daughter_homozygous_pathogenic_probability, 0.0)
+        self.assertEqual(summary.son_pathogenic_allele_probability, 0.5)
+
+    def test_x_linked_per_sex_probabilities_for_affected_father(self) -> None:
+        xx_normal = Genotype(self.x_normal, self.x_normal)
+        summary = analyze_x_linked_cross(xx_normal, self.x_pathogenic, self.x_pathogenic)
+
+        self.assertEqual(summary.daughter_carrier_probability, 1.0)
+        self.assertEqual(summary.daughter_homozygous_pathogenic_probability, 0.0)
+        self.assertEqual(summary.son_pathogenic_allele_probability, 0.0)
+
+    def test_x_linked_per_sex_probabilities_for_carrier_mother_and_affected_father(self) -> None:
+        xx_carrier = Genotype(self.x_normal, self.x_pathogenic)
+        summary = analyze_x_linked_cross(xx_carrier, self.x_pathogenic, self.x_pathogenic)
+
+        self.assertEqual(summary.daughter_carrier_probability, 0.5)
+        self.assertEqual(summary.daughter_homozygous_pathogenic_probability, 0.5)
+        self.assertEqual(summary.son_pathogenic_allele_probability, 0.5)
+
     def test_non_pathogenic_allele_in_x_linked_raises(self) -> None:
         xx_carrier = Genotype(self.x_normal, self.x_pathogenic)
         with self.assertRaises(ValueError):
